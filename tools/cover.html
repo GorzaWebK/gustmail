@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gustmail cover</title>
+<!-- Draws the Gustmail cover with the real game renderer.
+     Open it (from a local server or GitHub Pages) and use the buttons to save
+     a 1280×720 PNG or the 640×360 WebP that Brain Break Lab's thumbnails use.
+     Add ?shot to the URL to show only the image (used to make thumbnail.png). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&family=Playpen+Sans:wght@700;800&display=swap">
+<style>
+  body { margin: 0; background: #f3e4d4; font-family: Lexend, system-ui, sans-serif; color: #34355f; }
+  #wrap { width: 1280px; height: 720px; position: relative; }
+  #scene { width: 1280px; height: 720px; display: block; }
+  .bar { padding: 12px; display: flex; gap: 10px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 999px; border: 0; background: #e8836f; color: #fff; cursor: pointer; }
+  body.shot .bar { display: none; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="scene"></canvas></div>
+<div class="bar"><button id="png">Download PNG (1280×720)</button><button id="webp">Download WebP (640×360)</button></div>
+<script src="../js/util.js"></script>
+<script src="../js/physics.js"></script>
+<script src="../js/levels.js"></script>
+<script src="../js/render.js"></script>
+<script>
+(async function () {
+  'use strict';
+  if (location.search.includes('shot')) document.body.classList.add('shot');
+  try { await Promise.all([document.fonts.load('800 80px "Playpen Sans"'), document.fonts.load('600 20px Lexend')]); } catch (e) { /* fallbacks are fine */ }
+  const G = 830;
+  const level = {
+    id: 'cover', name: 'Cover', district: 0, sea: true, seaFrom: 860, seaTo: 1600, ground: G, letters: ['A'],
+    spawn: { x: 175, y: 480, vx: 0, vy: 0 },
+    solids: [
+      { x: 40, y: G - 250, w: 170, h: 250, roof: 'gable', kind: 'office' },
+      { x: 420, y: G - 200, w: 150, h: 200, roof: 'gable', kind: 'house' },
+      { x: 600, y: G - 300, w: 140, h: 300, roof: 'gable', kind: 'house' },
+      { x: 960, y: G - 34, w: 200, h: 34, roof: 'hull', kind: 'boat' },
+      { x: 1330, y: G - 420, w: 200, h: 420, roof: 'flat', kind: 'warehouse' },
+    ],
+    kites: [{ x: 1180, y: 520 }],
+    gulls: [{ x1: 1040, x2: 1100, y: 250, speed: 0 }],
+    boxes: [{ id: 'A', x: 1430, y: 340, who: 'Nell' }],
+  };
+  const cv = document.getElementById('scene');
+  const R = GM.Render;
+  R.init(cv);
+  const w = GM.Physics.createWorld(level, {});
+  // a long, looping painted breeze from the post office to the letterbox
+  const pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = i / 60;
+    pts.push({ x: 240 + t * 1140 + Math.sin(t * Math.PI * 2) * 40, y: 650 - Math.sin(t * Math.PI) * 120 - t * t * 290 + Math.cos(t * 9) * 10 });
+  }
+  w.drawing = true;
+  for (let i = 1; i < pts.length; i++) {
+    GM.Physics.paint(w, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+    w.clock += 0.01;
+  }
+  w.drawing = false;
+  for (let i = 0; i < 40; i++) GM.Physics.step(w, 1 / 120);
+  const k = 27, a = pts[k], b = pts[k + 1];
+  for (let i = 0; i < 6; i++) R.burst(pts[20 + i * 4].x, pts[20 + i * 4].y, 3);
+  for (let i = 0; i < 30; i++) R.draw({ level, world: w, dt: 1 / 60 });
+
+  // title lettering on top
+  const c = cv.getContext('2d');
+  const s = 1280 / 1600;
+  c.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+  const word = 'Gustmail', cols = ['#e8836f', '#5fa88d', '#7d93d1', '#e2ad3d', '#9a8fd0', '#e8836f', '#5fa88d', '#7d93d1'];
+  c.font = '800 150px "Playpen Sans", "Segoe Print", cursive';
+  c.textBaseline = 'alphabetic';
+  let total = 0; const widths = word.split('').map((ch) => { const m = c.measureText(ch).width; total += m; return m; });
+  let x = 640 - total / 2;
+  word.split('').forEach((ch, i) => {
+    c.save();
+    c.translate(x + widths[i] / 2, 230 + (i % 3) * -6);
+    c.rotate(((i % 2 ? 1 : -1) * (2 + (i % 3))) * Math.PI / 180);
+    c.fillStyle = 'rgba(52,53,95,0.18)'; c.fillText(ch, -widths[i] / 2 + 3, 8);
+    c.shadowColor = 'rgba(52,53,95,0.2)'; c.shadowBlur = 14; c.shadowOffsetY = 6;
+    c.fillStyle = cols[i]; c.fillText(ch, -widths[i] / 2, 0);
+    c.restore();
+    x += widths[i];
+  });
+  // a big paper plane riding the breeze, carrying its letter
+  const px = a.x * s, py = a.y * s - 6, ang = Math.atan2(b.y - a.y, b.x - a.x);
+  c.save(); c.translate(px, py); c.rotate(ang); c.scale(2.6, 2.6);
+  c.shadowColor = 'rgba(52,53,95,0.3)'; c.shadowBlur = 8; c.shadowOffsetY = 6;
+  c.fillStyle = '#e9e1f0'; c.beginPath(); c.moveTo(24, 0); c.lineTo(-20, 4); c.lineTo(-14, 12); c.closePath(); c.fill();
+  c.shadowColor = 'transparent';
+  c.fillStyle = '#e8836f'; c.fillRect(-10, 4, 18, 11);
+  c.fillStyle = '#fff'; c.font = '700 9px Lexend, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('★', -1, 10);
+  c.fillStyle = '#fffdf8'; c.beginPath(); c.moveTo(26, 0); c.lineTo(-22, -14); c.lineTo(-12, 2); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(122,111,153,0.6)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(26, 0); c.lineTo(-12, 2); c.stroke();
+  c.restore();
+  c.textBaseline = 'alphabetic';
+  c.font = '700 40px "Playpen Sans", "Segoe Print", cursive';
+  c.textAlign = 'center';
+  c.lineWidth = 10; c.strokeStyle = 'rgba(251,241,230,0.9)'; c.strokeText('Paint the wind. Deliver the post.', 640, 300);
+  c.fillStyle = '#34355f'; c.fillText('Paint the wind. Deliver the post.', 640, 300);
+  void s;
+
+  function save(type, w2, h2, name) {
+    const out = document.createElement('canvas');
+    out.width = w2; out.height = h2;
+    out.getContext('2d').drawImage(cv, 0, 0, w2, h2);
+    const a = document.createElement('a');
+    a.href = out.toDataURL(type, 0.86); a.download = name; a.click();
+  }
+  document.getElementById('png').onclick = () => save('image/png', 1280, 720, 'thumbnail.png');
+  document.getElementById('webp').onclick = () => save('image/webp', 640, 360, 'gustmail.webp');
+  document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>
