@@ -13,6 +13,7 @@ globalThis.GM = {};
 for (const f of ['util.js', 'physics.js', 'bot.js', 'levels.js']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'));
 let src = fs.readFileSync(file, 'utf8');
 for (const lvl of GM.Levels.LEVELS) {
+  if (lvl.tutorial) { console.log(lvl.id, 'tutorial: par left alone'); continue; }
   const r = GM.Bot.simulate(lvl, 150);
   if (!r.ok) { console.log(lvl.id, 'could not be flown: par left alone'); continue; }
   const time = Math.round(r.time * 2 + 6 * lvl.letters.length);

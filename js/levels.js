@@ -56,7 +56,7 @@
       solids: [wall(560, 120, 70, { kind: 'quay' }), boat(820, 190), boat(1360, 150)],
       boxes: [{ id: 'A', x: 1180, y: 690, who: 'Mo' }],
       postcard: { x: 760, y: 300 },
-      par: { time: 12, breath: 30 },
+      par: { time: 20, breath: 80 },
     }),
     L({
       id: 'h2', name: 'Over the Harbour Wall', district: 0,

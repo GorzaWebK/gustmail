@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gustmail</title>
+<meta name="description" content="Gustmail: be the wind and paint breezes to fly paper-plane letters to the right letterbox in a papercraft seaside town.">
+<meta name="theme-color" content="#fbf1e6">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- Fonts: Playpen Sans (display) and Lexend (body). Everything still works with the fallbacks if a school network blocks Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Playpen+Sans:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="The town. Click and drag to paint wind." role="img"></canvas>
+
+  <!-- ===== HUD: a postage stamp (top left) and the breath cloud (top right) ===== -->
+  <div id="hud" hidden>
+    <div class="hud-stamp perf" aria-live="polite">
+      <div class="hud-stamp-inner">
+        <div class="hud-band"></div>
+        <div class="hud-title"><span class="hud-no"></span> <span class="hud-name"></span></div>
+        <div class="hud-to"></div>
+        <div class="hud-row"><span class="hud-time"></span><span class="hud-crumples" aria-label="Spare planes"></span></div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="breath" title="Breath: drawing wind uses it, resting fills it">
+        <svg viewBox="0 0 120 70" aria-hidden="true">
+          <defs><clipPath id="breathClip"><rect id="breathRect" x="0" y="0" width="120" height="70"/></clipPath></defs>
+          <path class="breath-back" d="M30 62 Q8 62 10 46 Q8 30 26 30 Q28 12 50 14 Q62 2 78 12 Q100 10 100 30 Q116 32 112 48 Q112 62 94 62 Z"/>
+          <path class="breath-fill" clip-path="url(#breathClip)" d="M30 62 Q8 62 10 46 Q8 30 26 30 Q28 12 50 14 Q62 2 78 12 Q100 10 100 30 Q116 32 112 48 Q112 62 94 62 Z"/>
+        </svg>
+        <span class="breath-label">Breath</span>
+      </div>
+      <div class="hud-buttons">
+        <button class="round-btn" id="btnSound" aria-label="Sound on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-speaker" d="M4 9h4l5-4v14l-5-4H4z"/><path class="i-waves" d="M16 8c1.5 1.2 1.5 6.8 0 8M18.5 5.5c3 2.5 3 10.5 0 13"/><path class="i-mute" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+        <button class="round-btn" id="btnRestart" aria-label="Restart (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5"/><path d="M5 3v5h5"/></svg></button>
+        <button class="round-btn" id="btnPause" aria-label="Pause (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- tutorial / tip note -->
+  <div id="coach" hidden><p></p></div>
+
+  <!-- ===== TITLE ===== -->
+  <section id="screen-title" class="screen" aria-labelledby="titleWord">
+    <div class="title-wrap">
+      <h1 id="titleWord" class="title-word" aria-label="Gustmail"></h1>
+      <p class="tagline">Paint the wind. Deliver the post.</p>
+      <button class="btn btn-big" id="btnStart">Open the post office</button>
+      <p class="hint">Click, tap or press Enter</p>
+    </div>
+  </section>
+
+  <!-- ===== NAME (first time) ===== -->
+  <section id="screen-name" class="screen" hidden aria-labelledby="nameTitle">
+    <div class="card letter-card">
+      <h2 id="nameTitle">Your postal name</h2>
+      <p>Every letter carrier needs a name for their PO Box.</p>
+      <div class="warn" role="note"><strong>Don't use your real name.</strong> Pick a made-up one, like <em>Breezy Puffin 42</em>.</div>
+      <label class="field"><span>Postal name</span>
+        <input id="nameInput" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Breezy Puffin 42">
+      </label>
+      <p class="small">Letters, numbers, spaces and <code>_ . ' -</code>, up to 16 characters. It stays on this computer.</p>
+      <div class="btn-row">
+        <button class="btn btn-soft" id="btnRandomName">Make one up for me</button>
+        <button class="btn" id="btnNameGo">Start delivering</button>
+      </div>
+      <p class="small"><button class="link" id="btnHaveCode">I already have an account code</button></p>
+    </div>
+  </section>
+
+  <!-- ===== MAIN MENU: the post office front ===== -->
+  <section id="screen-menu" class="screen" hidden aria-labelledby="menuTitle">
+    <div class="office">
+      <div class="office-roof" aria-hidden="true"></div>
+      <div class="office-front">
+        <h2 id="menuTitle" class="office-sign">Gustmail Post Office</h2>
+        <p class="office-hello">Morning, <span class="player-name"></span>!</p>
+        <div class="windows" data-grid>
+          <button class="arch" data-go="levels"><span class="arch-icon i-env"></span><span class="arch-label">Deliveries</span><span class="arch-sub" id="menuStamps"></span></button>
+          <button class="arch" data-go="daily"><span class="arch-icon i-cal"></span><span class="arch-label">Daily Route</span><span class="arch-sub" id="menuDaily"></span></button>
+          <button class="arch" data-go="free"><span class="arch-icon i-plane"></span><span class="arch-label">Free Fly</span><span class="arch-sub">No timer, no rush</span></button>
+          <button class="arch" data-go="album"><span class="arch-icon i-card"></span><span class="arch-label">Postcards</span><span class="arch-sub" id="menuCards"></span></button>
+          <button class="arch" data-go="settings"><span class="arch-icon i-tag"></span><span class="arch-label">Settings</span><span class="arch-sub">Sound, motion, colours</span></button>
+          <button class="arch" data-go="account"><span class="arch-icon i-key"></span><span class="arch-label">PO Box</span><span class="arch-sub">Account code</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LEVEL SELECT: the pigeonhole cabinet ===== -->
+  <section id="screen-levels" class="screen" hidden aria-labelledby="levelsTitle">
+    <div class="cabinet">
+      <div class="cabinet-top">
+        <button class="btn btn-soft back" data-back>Back</button>
+        <h2 id="levelsTitle">Sorting cabinet</h2>
+        <span class="cabinet-count" id="cabinetCount"></span>
+      </div>
+      <div class="cabinet-body" id="cabinet" data-grid></div>
+    </div>
+  </section>
+
+  <!-- ===== FREE FLY ===== -->
+  <section id="screen-free" class="screen" hidden aria-labelledby="freeTitle">
+    <div class="card wide">
+      <div class="card-top"><button class="btn btn-soft back" data-back>Back</button><h2 id="freeTitle">Free Fly</h2></div>
+      <p>No timer, no crumpled planes and endless breath. Letters keep coming as long as you like.</p>
+      <div class="scenes" id="freeScenes" data-grid></div>
+    </div>
+  </section>
+
+  <!-- ===== DAILY ROUTE ===== -->
+  <section id="screen-daily" class="screen" hidden aria-labelledby="dailyTitle">
+    <div class="card letter-card">
+      <div class="card-top"><button class="btn btn-soft back" data-back>Back</button><h2 id="dailyTitle">Daily Route</h2></div>
+      <p class="daily-date" id="dailyDate"></p>
+      <p id="dailyInfo"></p>
+      <div class="daily-stamps" id="dailyStamps"></div>
+      <button class="btn btn-big" id="btnDailyGo">Fly today's route</button>
+      <p class="small">Everyone gets the same route today. A new one is sorted at midnight.</p>
+    </div>
+  </section>
+
+  <!-- ===== POSTCARD ALBUM ===== -->
+  <section id="screen-album" class="screen" hidden aria-labelledby="albumTitle">
+    <div class="card wide album-card">
+      <div class="card-top"><button class="btn btn-soft back" data-back>Back</button><h2 id="albumTitle">Postcard album</h2><span id="albumCount" class="cabinet-count"></span></div>
+      <p>One postcard is tucked away somewhere in every delivery. Fly the plane through it, then finish the delivery to keep it.</p>
+      <div class="album" id="album"></div>
+    </div>
+  </section>
+
+  <!-- ===== SETTINGS: parcel tags ===== -->
+  <section id="screen-settings" class="screen" hidden aria-labelledby="settingsTitle">
+    <div class="parcel">
+      <div class="card-top"><button class="btn btn-soft back" data-back>Back</button><h2 id="settingsTitle">Settings</h2></div>
+      <div class="string" aria-hidden="true"></div>
+      <div class="tags" id="tags" data-grid></div>
+      <label class="tag tag-wide"><span class="tag-label">Volume</span><input type="range" id="volume" min="0" max="100" step="5"></label>
+    </div>
+  </section>
+
+  <!-- ===== ACCOUNT: the PO Box ===== -->
+  <section id="screen-account" class="screen" hidden aria-labelledby="accountTitle">
+    <div class="card wide pobox">
+      <div class="card-top"><button class="btn btn-soft back" data-back>Back</button><h2 id="accountTitle">PO Box</h2></div>
+      <div class="pobox-grid">
+        <div class="keycard">
+          <p class="keycard-no" id="acctId"></p>
+          <label class="field"><span>Postal name</span><input id="acctName" type="text" maxlength="16" autocomplete="off" spellcheck="false"></label>
+          <p class="warn small" role="note"><strong>Don't use your real name.</strong></p>
+          <p class="small" id="acctStats"></p>
+        </div>
+        <div>
+          <h3>Your account code</h3>
+          <p class="small">This code holds all your stamps, unlocked deliveries, postcards and settings. Save it somewhere safe, then paste it on any computer to carry on.</p>
+          <textarea id="acctCode" readonly rows="3" aria-label="Your account code"></textarea>
+          <div class="btn-row">
+            <button class="btn" id="btnCopyCode">Copy code</button>
+            <button class="btn btn-soft" id="btnDownloadCode">Download code file</button>
+          </div>
+          <h3>Load an account code</h3>
+          <textarea id="acctPaste" rows="3" placeholder="Paste a code that starts with GM1." aria-label="Paste an account code"></textarea>
+          <div class="btn-row">
+            <button class="btn" id="btnLoadCode">Load code</button>
+            <label class="btn btn-soft file-btn">Load code file<input type="file" id="acctFile" accept=".txt,text/plain"></label>
+          </div>
+          <p class="msg" id="acctMsg" role="status"></p>
+          <p class="small"><button class="link" id="btnNewAccount">Start a brand-new account on this computer</button></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MODALS ===== -->
+  <div id="intro" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="card letter-card intro-card">
+      <p class="intro-kicker" id="introKicker"></p>
+      <h2 id="introTitle"></h2>
+      <p id="introText"></p>
+      <p class="intro-par" id="introPar"></p>
+      <button class="btn btn-big" id="btnIntroGo">Let's fly</button>
+    </div>
+  </div>
+
+  <div id="pause" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="hang"><div class="hang-string" aria-hidden="true"></div>
+      <div class="card hang-card">
+        <h2 id="pauseTitle">Back in five minutes</h2>
+        <p class="small">The wind is having a little rest.</p>
+        <div class="stack">
+          <button class="btn" id="btnResume">Carry on</button>
+          <button class="btn btn-soft" id="btnPauseRestart">Start again</button>
+          <button class="btn btn-soft" id="btnPauseSettings">Settings</button>
+          <button class="btn btn-soft" id="btnPauseQuit">Back to the post office</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="envelope">
+      <div class="env-back" aria-hidden="true"></div>
+      <div class="env-letter">
+        <h2 id="resultsTitle"></h2>
+        <p class="thanks" id="resultsThanks"></p>
+        <div class="stamp-row" id="stampRow"></div>
+        <p class="small" id="resultsCard"></p>
+        <div class="btn-row">
+          <button class="btn btn-soft" id="btnAgain">Fly again</button>
+          <button class="btn btn-soft" id="btnToCabinet">Cabinet</button>
+          <button class="btn" id="btnNext">Next delivery</button>
+        </div>
+      </div>
+      <div class="env-front" aria-hidden="true"></div>
+      <div class="env-flap" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div id="failed" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="failedTitle">
+    <div class="card letter-card">
+      <h2 id="failedTitle">Out of paper planes!</h2>
+      <p>Five planes got crumpled. Have a little think about a new route and try again.</p>
+      <div class="btn-row">
+        <button class="btn btn-soft" id="btnFailQuit">Cabinet</button>
+        <button class="btn" id="btnFailRetry">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="card letter-card">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="btn-row">
+        <button class="btn btn-soft" id="btnConfirmNo">No, keep it</button>
+        <button class="btn" id="btnConfirmYes">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotate" aria-hidden="true"><p>Turn your screen sideways for a bigger town.</p></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/render.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/save.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
