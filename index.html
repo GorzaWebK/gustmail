@@ -7,10 +7,10 @@
 <meta name="description" content="Gustmail: be the wind and paint breezes to fly paper-plane letters to the right letterbox in a papercraft seaside town.">
 <meta name="theme-color" content="#fbf1e6">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<!-- Fonts: Playpen Sans (display) and Lexend (body). Everything still works with the fallbacks if a school network blocks Google Fonts. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Playpen+Sans:wght@500;700;800&display=swap">
+<!-- Fonts: Playpen Sans (display) and Lexend (body), served from /fonts. No requests go to other websites. -->
+<link rel="preload" href="fonts/playpen-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>

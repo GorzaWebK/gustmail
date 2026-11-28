@@ -1,0 +1,21 @@
+/* Gustmail · fonts.css
+ * Both fonts are served from /fonts, so the game makes no requests to other websites.
+ *   Playpen Sans  display / handwriting  weights 500–800  (SIL OFL 1.1, fonts/OFL-PlaypenSans.txt)
+ *   Lexend        body text              weights 400–600  (SIL OFL 1.1, fonts/OFL-Lexend.txt)
+ * They are variable fonts trimmed to basic Latin (U+0020–00FF plus curly quotes, dashes, …, €, →)
+ * and to the weight range the game uses. Any other character falls back to a system font.
+ */
+@font-face {
+  font-family: 'Playpen Sans';
+  font-style: normal;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url('../fonts/playpen-sans.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Lexend';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('../fonts/lexend.woff2') format('woff2');
+}

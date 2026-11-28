@@ -99,8 +99,10 @@ python -m http.server 8000
 or `npx serve .`. Opening `index.html` straight from disk also works, because the game uses plain
 `<script>` tags rather than modules.
 
-The fonts (Playpen Sans and Lexend, both under the SIL Open Font License) load from Google Fonts. If a
-school network blocks Google Fonts, the game falls back to system fonts and works the same.
+The fonts, Playpen Sans and Lexend, are served from the `fonts/` folder, so nothing loads from a font
+CDN and school networks that block Google make no difference. Both are under the SIL Open Font License
+(the licence texts are in `fonts/`). They're variable fonts trimmed to basic Latin and to the weights the
+game uses, 148 KB together; `css/fonts.css` has the details.
 
 ### Checking the levels
 
@@ -122,7 +124,9 @@ Lab's thumbnails use.
 
 ```
 index.html          page structure: canvas, HUD and menu screens
+css/fonts.css       @font-face rules for the self-hosted fonts
 css/style.css       postal-desk menus, HUD, parcel tags, stamps
+fonts/              Playpen Sans and Lexend (WOFF2) with their OFL licences
 js/util.js          GM namespace, maths, seeded random numbers
 js/physics.js       plane, wind streaks, breath, every obstacle and helper
 js/levels.js        the 24 levels, Free Fly scenes, Daily Route generator, postcards
@@ -166,5 +170,5 @@ A suggested `activities.json` entry (make the WebP with `tools/cover.html`):
 }
 ```
 
-Gustmail runs happily inside an iframe. It makes no network requests apart from the Google Fonts
-stylesheet.
+Gustmail runs happily inside an iframe. It makes no requests to any other website, so the only
+address IT needs to allow is `gorzawebk.github.io`.
